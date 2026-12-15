@@ -1,0 +1,29 @@
+--- /home/claude/diffusers/examples/dreambooth/train_dreambooth_lora_flux2_klein.py	2026-12-15 00:40:43.709663156 -0800
++++ train_klein_lowvram.py	2026-12-15 00:42:42.129209550 -0800
+@@ -1268,7 +1268,13 @@
+     )
+ 
+     is_fsdp = getattr(accelerator.state, "fsdp_plugin", None) is not None
+-    if not is_fsdp:
++    # [honeycomb patch] With --offload on a single 16 GB GPU, keep the transformer on the CPU
++    # until the text embeddings and latents are cached, so the text encoder and the transformer
++    # are never on the GPU at the same time. It moves to the GPU just before accelerator.prepare().
++    delay_transformer_placement = args.offload and not is_fsdp and args.bnb_quantization_config_path is None
++    if delay_transformer_placement:
++        transformer.to(dtype=weight_dtype)
++    elif not is_fsdp:
+         transformer.to(**transformer_to_kwargs)
+ 
+     if args.do_fp8_training:
+@@ -1688,6 +1694,11 @@
+         power=args.lr_power,
+     )
+ 
++    # [honeycomb patch] the text encoder and VAE are gone now, so the transformer can move to the GPU.
++    if delay_transformer_placement:
++        transformer.to(accelerator.device)
++        free_memory()
++
+     # Prepare everything with our `accelerator`.
+     transformer, optimizer, train_dataloader, lr_scheduler = accelerator.prepare(
+         transformer, optimizer, train_dataloader, lr_scheduler

@@ -1,0 +1,6 @@
+[WARNING] failed to run offload-arch: binary not found.
+without LoRA: 'hcxmark emblem painted on an old brick wall' in 324s
+without LoRA: 'a canvas backpack with a hcxmark emblem patch sewn on it' in 126s
+with LoRA: 'hcxmark emblem painted on an old brick wall' in 129s
+with LoRA: 'a canvas backpack with a hcxmark emblem patch sewn on it' in 127s
+saved compare.png
